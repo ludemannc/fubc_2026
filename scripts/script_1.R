@@ -75,4 +75,3 @@ ggsave("./results/box_plot_K2O_kg_ha_by_crop_country.jpg",box_plot_K2O_kg_ha_by_
 #Maybe merge with old FUBC datafiles? Have one format with country and region info available. 
 
 
-
