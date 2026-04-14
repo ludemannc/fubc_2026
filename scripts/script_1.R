@@ -63,7 +63,7 @@ FUBC_IFA_2026 <- FUBC_IFA_2026 %>%
          P2O5_rate_kg_ha=Application_P2O5_mineral_kg_ha,
          K2O_rate_kg_ha=Application_K2O_mineral_kg_ha,
          Crop_area_fertilized_ha=Crop_Area_receiving_mineral_fertilizer_ha) %>% 
-  mutate(Yield_kg_ha=Yield_t_ha, 
+  mutate(Yield_kg_ha=Yield_t_ha*1000, 
          N_k_t=Application_N_mineral_t/1000, #mt in report assumes to represent metric tonnes
          P2O5_k_t=Application_P2O5_mineral_t/1000,
          K2O_k_t=Application_K2O_mineral_t/1000,
@@ -97,24 +97,72 @@ FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>%
          Aver_N_rate_kg_ha=(N_k_t*1000000)/Crop_area_ha,
          Aver_P2O5_rate_kg_ha=(P2O5_k_t*1000000)/Crop_area_ha,
          Aver_K2O_rate_kg_ha=(K2O_k_t*1000000)/Crop_area_ha,
-         Aver_N_P2O5_K2O_rate_kg_ha=Aver_N_rate_kg_ha+Aver_K2O_rate_kg_ha+Aver_K2O_rate_kg_ha)
-  
+         Aver_N_P2O5_K2O_rate_kg_ha=Aver_N_rate_kg_ha+Aver_K2O_rate_kg_ha+Aver_K2O_rate_kg_ha, 
+         Source="IFA", 
+         Website="https://ifastat.org/")
 
-#Do same for FUBC_Ludemann
+
+FUBC_IFA_2026_area_production_yield <- FUBC_IFA_2026%>% 
+  mutate(Production_kg=Crop_area_ha*Yield_kg_ha) %>% 
+  group_by(Original_country, Original_crop, Original_year) %>% 
+  summarise(Production_kg=sum(Production_kg, na.rm=TRUE), 
+            Crop_area_ha=sum(Crop_area_ha, na.rm=TRUE)) %>% 
+  mutate(Yield_kg_ha=Production_kg/Crop_area_ha)
+
+FUBC_IFA_2026_country_level <- merge(FUBC_IFA_2026_country_level, 
+                                     FUBC_IFA_2026_area_production_yield,
+                                     by.x=c("Original_country","Original_crop", "Original_year","Crop_area_ha"),
+                                     by.y=c("Original_country","Original_crop", "Original_year","Crop_area_ha"))
+
+
+#Create dataframe of Source and websites for each FUBC report from Ludemann et al (DRYAD)
+FUBC_Ludemann_refs <- data.frame(
+FUBC_report_number = c(1,2,3,4,5,6,7,8,9),
+Source = c("FAO_1992","FAO_1994","FAO_1996","FAO_1999","FAO_2002","Heffer_2009","Heffer_2013","Heffer_2017","Ludemann_2022"),
+Website = c("https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh",
+             "https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh",
+             "https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh","https://doi.org/10.5061/dryad.2rbnzs7qh"))
+
+#Tidy FUBC_Ludemann dataframe
 FUBC_Ludemann <- FUBC_Ludemann %>% 
   rename(Original_country=Original_country_name_in_FUBC_report, 
          Original_year=Year,
          Original_crop=Crop) %>% 
-  mutate(Crop_area_ha=Crop_area_k_ha*1000)
+  mutate(Crop_area_ha=Crop_area_k_ha*1000) %>% 
+  select(-Crop_area_k_ha) 
 
-#Sort our Source and website-incl original version? or Ludemann et al collection?
+FUBC_Ludemann <-merge(FUBC_Ludemann,
+                      FUBC_Ludemann_refs, 
+                      by.x=c("FUBC_report_number"), 
+                      by.y=c("FUBC_report_number"))
 
-View(FUBC_Ludemann)
+#Remove unnecessary columns
+FUBC_Ludemann <-select(FUBC_Ludemann, 
+                       -Year_FUBC_publication,
+                       -FUBC_report_number, 
+                       -Country)
+
+#Set dataframe with ordering of columns of interest
+Combined_FUBC <- data.frame(Original_country="",
+                            Original_year="", 
+                            Original_crop="",
+                            Crop_area_ha="",
+                            Yield_kg_ha="",
+                            Crop_
+                            )
+View(Combined_FUBC)
 
 
-  
 
-View(FUBC_Ludemann)
+
+colnames(FUBC_IFDC)
+colnames(FUBC_Ludemann)
+colnames(FUBC_IFA_2026_country_level)
+
+FUBC_IFA_2026_country_level
+
+
+
 
 Add to all data to a wide csv file with extra pcs for  organic, no fertilizer etc from 2026 survey and put as NAs for the older ones. 
 
