@@ -9,6 +9,10 @@ library(ggplot2)
 library(readxl)
 library(countrycode)
 
+#Functions
+source("./scripts/functions/FUBC_to_UNFAO_crop_names.R")
+#source("./scripts/functions/fubc_year_converter.R")
+
 #Set options and filtering limitations to data
 options(scipen = 999) #Do not have values in scientific format
 
@@ -190,7 +194,7 @@ Combined_FUBC <- bind_rows(Combined_FUBC,
 Combined_FUBC <- bind_rows(Combined_FUBC, 
                            FUBC_IFA_2026_country_level) 
 
-#Add UN country names and ISO3 codes and UN crop names (fill gaps for ambiguous countries)
+#Add UN country names and ISO3 codes (fill gaps for ambiguous countries)
 Combined_FUBC <- Combined_FUBC %>% 
   mutate(ISO3_code=countrycode::countrycode(Original_country,origin="country.name", destination="iso3c"), 
          UN_country=countrycode::countrycode(ISO3_code, origin="iso3c", destination="country.name"),
@@ -198,23 +202,52 @@ Combined_FUBC <- Combined_FUBC %>%
          UN_country = if_else(Original_country == "Central Africa Republic", "Central Africa Republic", UN_country), #https://www.iban.com/country-codes
          UN_country = if_else(Original_country == "People's Democratic Republic of Yemen", "People's Democratic Republic of Yemen", UN_country),
          ISO3_code = if_else(Original_country == "People's Democratic Republic of Yemen", "YDYE", ISO3_code), #https://www.iso.org/glossary-for-iso-3166.html
-         
          UN_country = if_else(Original_country == "Yemen Arab Republic", "Yemen Arab Republic", UN_country),
          ISO3_code = if_else(Original_country == "Yemen Arab Republic", "YEM", ISO3_code) #https://www.iso.org/glossary-for-iso-3166.html
-         
-    
-         
-         )
+         ) %>% relocate( UN_country,ISO3_code, .before = Original_country) 
+View(Combined_FUBC)
+
+
+#################################################################
+#Check that all codes have been attributed to Original_country
+# A <- select(Combined_FUBC,
+#             Original_country, 
+#             UN_country, 
+#             ISO3_code) %>% unique()
+# 
+# View(A)
+#################################################################
+
+#Create column with UN standardised crop names
+#fubc <- read_csv("data/raw/fubc/FUBC_1_to_9_data.csv")
+Combined_FUBC <- FUBC_to_UNFAO_crop_names(Combined_FUBC, Combined_FUBC$Original_crop) %>% 
+  relocate( UN_crop, .before = Crop_area_ha) 
+write.csv(Combined_FUBC,"./data/tidy/Combined_FUBC.csv",row.names= FALSE)
+
+
+View(Combined_FUBC)
+
+#Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
+lookup_table_fubc_fao_crop_names <- Combined_FUBC %>% 
+  select(Original_crop,Crop_UNFAO) %>% filter(is.na(Crop_UNFAO)) %>% 
+  unique()
+View(lookup_table_fubc_fao_crop_names)
+#And to create a lookup table: 
+lookup_table_fubc_fao_crop_names <- FUBC_to_UNFAO_crop_names(fubc, fubc$Crop) %>%
+ select(Crop,Crop_UNFAO) %>% unique()
+View(lookup_table_fubc_fao_crop_names)
+write.csv(lookup_table_fubc_fao_crop_names,".lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
+
+
+View(Combined_FUBC)
 
 
 
 
-A <- select(Combined_FUBC,
-            Original_country, 
-            UN_country, 
-            ISO3_code) %>% unique()
+Add UN crop names
 
-View(A)
+
+
 
 #Fill in gaps in country codes/names
 Central Africa Republic is Central African Republic and CAF #https://www.iban.com/country-codes
