@@ -7,6 +7,7 @@ library(dplyr)
 library(stringr)
 library(ggplot2)
 library(readxl)
+library(countrycode)
 
 #Set options and filtering limitations to data
 options(scipen = 999) #Do not have values in scientific format
@@ -15,12 +16,14 @@ options(scipen = 999) #Do not have values in scientific format
 #Data digitised by Fernando Coello in 1970s and 1980s (previously not digitised in FUBC DRYAD)
 FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx", 
                                         col_types = c("text", "numeric", "text", 
-                                                      "numeric", "text", "numeric", "numeric", 
+                                                      "numeric", "numeric", "numeric", "numeric", 
                                                       "numeric", "numeric", "numeric", 
                                                       "numeric", "numeric", "numeric", 
                                                       "numeric", "numeric", "numeric", 
                                                       "numeric", "numeric", "numeric", 
                                                       "numeric", "numeric", "text", "text"))
+
+
 #Data from FUBC DRYAD
 FUBC_Ludemann <- read_csv("data/raw/FUBC_1_to_9_data.csv")
 
@@ -82,10 +85,10 @@ FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>%
   group_by(Original_country, Original_crop, Original_year) %>% 
   summarise(Crop_area_ha=sum( Crop_area_ha, na.rm=TRUE),
             Crop_area_fertilized_ha=sum( Crop_area_fertilized_ha, na.rm=TRUE),
-            Crop_Area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
+            Crop_area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
             Crop_area_fertilized_ha=sum( Crop_area_fertilized_ha, na.rm=TRUE),
-            Crop_Area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
-            Crop_Area_receiving_no_fertilizer_ha=sum( Crop_Area_receiving_no_fertilizer_ha, na.rm=TRUE),
+            Crop_area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
+            Crop_area_receiving_no_fertilizer_ha=sum( Crop_Area_receiving_no_fertilizer_ha, na.rm=TRUE),
             N_k_t=sum( N_k_t, na.rm=TRUE),
             P2O5_k_t=sum( P2O5_k_t, na.rm=TRUE),
             K2O_k_t=sum( K2O_k_t, na.rm=TRUE),
@@ -112,7 +115,8 @@ FUBC_IFA_2026_area_production_yield <- FUBC_IFA_2026%>%
 FUBC_IFA_2026_country_level <- merge(FUBC_IFA_2026_country_level, 
                                      FUBC_IFA_2026_area_production_yield,
                                      by.x=c("Original_country","Original_crop", "Original_year","Crop_area_ha"),
-                                     by.y=c("Original_country","Original_crop", "Original_year","Crop_area_ha"))
+                                     by.y=c("Original_country","Original_crop", "Original_year","Crop_area_ha")) %>% 
+  select(-Production_kg)
 
 
 #Create dataframe of Source and websites for each FUBC report from Ludemann et al (DRYAD)
@@ -129,7 +133,7 @@ FUBC_Ludemann <- FUBC_Ludemann %>%
          Original_year=Year,
          Original_crop=Crop) %>% 
   mutate(Crop_area_ha=Crop_area_k_ha*1000) %>% 
-  select(-Crop_area_k_ha) 
+  select(-Crop_area_k_ha, -Region_IFA, -ISO3_code) 
 
 FUBC_Ludemann <-merge(FUBC_Ludemann,
                       FUBC_Ludemann_refs, 
@@ -146,29 +150,87 @@ FUBC_Ludemann <-select(FUBC_Ludemann,
 Combined_FUBC <- data.frame(Original_country="",
                             Original_year="", 
                             Original_crop="",
-                            Crop_area_ha="",
-                            Yield_kg_ha="",
-                            Crop_
-                            )
-View(Combined_FUBC)
+                            Crop_area_ha=NA_real_,
+                            Crop_area_fertilized_ha=NA_real_,
+                            Crop_area_receiving_no_fertilizer_ha=NA_real_,
+                            Crop_area_receiving_organic_only_fertilizer_ha=NA_real_,
+                            Yield_kg_ha=NA_real_,
+                            N_k_t=NA_real_,
+                           P2O5_k_t=NA_real_,
+                           K2O_k_t=NA_real_,
+                           N_P2O5_K2O_k_t=NA_real_,
+                           N_rate_kg_ha=NA_real_,
+                           P2O5_rate_kg_ha=NA_real_,
+                           K2O_rate_kg_ha=NA_real_,
+                           N_P2O5_K2O_rate_kg_ha=NA_real_,
+                           N_pc_fert=NA_real_,
+                           P2O5_pc_fert=NA_real_,
+                           K2O_pc_fert=NA_real_,
+                           N_P2O5_K2O_pc_fert=NA_real_,
+                           Aver_N_rate_kg_ha=NA_real_,
+                           Aver_P2O5_rate_kg_ha=NA_real_,
+                           Aver_K2O_rate_kg_ha=NA_real_,
+                           Aver_N_P2O5_K2O_rate_kg_ha=NA_real_,
+                            Source="",
+                            Website="")
+
+#Set columns in each dataframe to same format so they can be added together. 
+FUBC_IFDC$Original_year <- as.character(FUBC_IFDC$Original_year)
+
+
+#Combine all dataframes into one
+Combined_FUBC <- bind_rows(Combined_FUBC, 
+                        FUBC_IFDC) 
+
+Combined_FUBC <- Combined_FUBC[-1, ] #Remove first row
+
+Combined_FUBC <- bind_rows(Combined_FUBC, 
+                           FUBC_Ludemann) 
+
+Combined_FUBC <- bind_rows(Combined_FUBC, 
+                           FUBC_IFA_2026_country_level) 
+
+#Add UN country names and ISO3 codes and UN crop names (fill gaps for ambiguous countries)
+Combined_FUBC <- Combined_FUBC %>% 
+  mutate(ISO3_code=countrycode::countrycode(Original_country,origin="country.name", destination="iso3c"), 
+         UN_country=countrycode::countrycode(ISO3_code, origin="iso3c", destination="country.name"),
+         ISO3_code = if_else(Original_country == "Central Africa Republic", "CAF", ISO3_code), #https://www.iban.com/country-codes
+         UN_country = if_else(Original_country == "Central Africa Republic", "Central Africa Republic", UN_country), #https://www.iban.com/country-codes
+         UN_country = if_else(Original_country == "People's Democratic Republic of Yemen", "People's Democratic Republic of Yemen", UN_country),
+         ISO3_code = if_else(Original_country == "People's Democratic Republic of Yemen", "YDYE", ISO3_code), #https://www.iso.org/glossary-for-iso-3166.html
+         
+         UN_country = if_else(Original_country == "Yemen Arab Republic", "Yemen Arab Republic", UN_country),
+         ISO3_code = if_else(Original_country == "Yemen Arab Republic", "YEM", ISO3_code) #https://www.iso.org/glossary-for-iso-3166.html
+         
+    
+         
+         )
 
 
 
 
-colnames(FUBC_IFDC)
-colnames(FUBC_Ludemann)
-colnames(FUBC_IFA_2026_country_level)
+A <- select(Combined_FUBC,
+            Original_country, 
+            UN_country, 
+            ISO3_code) %>% unique()
 
-FUBC_IFA_2026_country_level
+View(A)
 
-
-
-
-Add to all data to a wide csv file with extra pcs for  organic, no fertilizer etc from 2026 survey and put as NAs for the older ones. 
-
+#Fill in gaps in country codes/names
+Central Africa Republic is Central African Republic and CAF #https://www.iban.com/country-codes
 
 
+#https://www.iso.org/glossary-for-iso-3166.html
+Democratic Yemen (YD) and Yemen Arab Republic (YE) merged into the Republic of Yemen (YE) in 1990. 
+The code element used for the formerly used country name Democratic Yemen is YDYE.
 
+
+View(A)
+
+Combined_FUBC$ISO3_code <- countrycode()
+  
+mutate(ISO3_code=countrycode::countrycode(Area, origin="country.name", destination="iso3c")) %>%   
+  Combined_FUBC$UN_country <-   
 
 
 
