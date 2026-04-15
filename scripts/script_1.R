@@ -222,21 +222,29 @@ View(Combined_FUBC)
 #fubc <- read_csv("data/raw/fubc/FUBC_1_to_9_data.csv")
 Combined_FUBC <- FUBC_to_UNFAO_crop_names(Combined_FUBC, Combined_FUBC$Original_crop) %>% 
   relocate( UN_crop, .before = Crop_area_ha) 
+
 write.csv(Combined_FUBC,"./data/tidy/Combined_FUBC.csv",row.names= FALSE)
 
 
-View(Combined_FUBC)
-
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
 lookup_table_fubc_fao_crop_names <- Combined_FUBC %>% 
-  select(Original_crop,Crop_UNFAO) %>% filter(is.na(Crop_UNFAO)) %>% 
+  select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>% 
   unique()
+write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
+
+lookup_table_fao_crop_names <- Combined_FUBC %>% 
+  select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>% 
+  unique()
+write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
+
+
+
+
 View(lookup_table_fubc_fao_crop_names)
 #And to create a lookup table: 
 lookup_table_fubc_fao_crop_names <- FUBC_to_UNFAO_crop_names(fubc, fubc$Crop) %>%
  select(Crop,Crop_UNFAO) %>% unique()
 View(lookup_table_fubc_fao_crop_names)
-write.csv(lookup_table_fubc_fao_crop_names,".lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
 
 
 View(Combined_FUBC)
