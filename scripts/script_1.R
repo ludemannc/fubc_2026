@@ -318,7 +318,6 @@ FUBC_combined_sub_country_wide <- FUBC_to_UNFAO_crop_names(FUBC_combined_sub_cou
 FUBC_combined_sub_country_wide <- fubc_year_converter (FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_year)
 
 
-
 #Check paper where I compare colnames in sub-country and country dataframes
 Consider adding mean UtilizedAgricultural_area_of_region_ha/ It may not work as you need sum over all sub-regions and there could be duplicates of this value.
 
