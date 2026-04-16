@@ -11,7 +11,7 @@ library(countrycode)
 
 #Functions
 source("./scripts/functions/FUBC_to_UNFAO_crop_names.R")
-#source("./scripts/functions/fubc_year_converter.R")
+source("./scripts/functions/fubc_year_converter.R")
 
 #Set options and filtering limitations to data
 options(scipen = 999) #Do not have values in scientific format
@@ -205,8 +205,6 @@ Combined_FUBC <- Combined_FUBC %>%
          UN_country = if_else(Original_country == "Yemen Arab Republic", "Yemen Arab Republic", UN_country),
          ISO3_code = if_else(Original_country == "Yemen Arab Republic", "YEM", ISO3_code) #https://www.iso.org/glossary-for-iso-3166.html
          ) %>% relocate( UN_country,ISO3_code, .before = Original_country) 
-View(Combined_FUBC)
-
 
 #################################################################
 #Check that all codes have been attributed to Original_country
@@ -219,32 +217,93 @@ View(Combined_FUBC)
 #################################################################
 
 #Create column with UN standardised crop names
-#fubc <- read_csv("data/raw/fubc/FUBC_1_to_9_data.csv")
 Combined_FUBC <- FUBC_to_UNFAO_crop_names(Combined_FUBC, Combined_FUBC$Original_crop) %>% 
   relocate( UN_crop, .before = Crop_area_ha) 
 
+#Create column with numeric Year based on character information
+Combined_FUBC <- fubc_year_converter (Combined_FUBC, Combined_FUBC$Original_year)%>% 
+  relocate( Year, .after = Original_year)  
+
 write.csv(Combined_FUBC,"./data/tidy/Combined_FUBC.csv",row.names= FALSE)
 
+Put Country level data into agreed format
+Put Sub-country data into agreed format
 
+
+
+
+
+
+
+
+##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
-lookup_table_fubc_fao_crop_names <- Combined_FUBC %>% 
-  select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>% 
-  unique()
-write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
+# lookup_table_fubc_fao_crop_names <- Combined_FUBC %>% 
+#   select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>% 
+#   unique()
+#write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
 
-lookup_table_fao_crop_names <- Combined_FUBC %>% 
-  select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>% 
-  unique()
-write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
+# lookup_table_fao_crop_names <- Combined_FUBC %>% 
+#   select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>% 
+#   unique()
+# write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
+
+##############################################################################################################################
+
+#Simple analysis
+#Create long dataframe for plot
+Combined_FUBC_long <- Combined_FUBC %>% 
+  select(-Original_country, 
+         -Original_year,
+         -Source,
+         -Website, 
+         -UN_country) %>% 
+  tidyr::pivot_longer(cols=c(-Year,-ISO3_code, -UN_crop, -Original_crop),
+                      values_to = "value")
+View(Combined_FUBC_long)
+
+
+USA <- filter(Combined_FUBC_long, 
+              ISO3_code=="USA", 
+              UN_crop=="Wheat",
+              name%in%c("N_rate_kg_ha"))
+
+
+
+View(USA)
+
+plot <- ggplot(USA,
+                       aes(x=Year,y=value ))+
+geom_point()+
+    geom_smooth(method = "lm", se = FALSE, color = "red") +
+  theme_minimal()
+
+plot
+plot_N_kg_ha
+
+str(Combined_FUBC_long)
+View(Combined_FUBC_long)
+
+
+
+Combined_FUBC
 
 
 
 
-View(lookup_table_fubc_fao_crop_names)
-#And to create a lookup table: 
-lookup_table_fubc_fao_crop_names <- FUBC_to_UNFAO_crop_names(fubc, fubc$Crop) %>%
- select(Crop,Crop_UNFAO) %>% unique()
-View(lookup_table_fubc_fao_crop_names)
+
+
+
+
+
+View()
+
+
+
+
+
+
+
 
 
 View(Combined_FUBC)
