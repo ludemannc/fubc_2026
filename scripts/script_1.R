@@ -63,6 +63,7 @@ FUBC_IFDC<- FUBC_IFDC %>%
      
 FUBC_IFA_2026 <- FUBC_IFA_2026 %>% 
   rename(Original_country=Country,
+         Original_sub_country_region=Subregion,
          Original_crop=Crop, 
          Original_year=Average_years, 
          Crop_area_ha=Crop_Area_ha, 
@@ -91,7 +92,7 @@ FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>%
             Crop_area_fertilized_ha=sum( Crop_area_fertilized_ha, na.rm=TRUE),
             Crop_area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
             Crop_area_fertilized_ha=sum( Crop_area_fertilized_ha, na.rm=TRUE),
-            Crop_area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
+           # Crop_area_receiving_organic_only_fertilizer_ha=sum( Crop_Area_receiving_organic_only_fertilizer_ha, na.rm=TRUE),
             Crop_area_receiving_no_fertilizer_ha=sum( Crop_Area_receiving_no_fertilizer_ha, na.rm=TRUE),
             N_k_t=sum( N_k_t, na.rm=TRUE),
             P2O5_k_t=sum( P2O5_k_t, na.rm=TRUE),
@@ -222,7 +223,9 @@ Combined_FUBC <- FUBC_to_UNFAO_crop_names(Combined_FUBC, Combined_FUBC$Original_
 
 #Create column with numeric Year based on character information
 Combined_FUBC_wide <- fubc_year_converter (Combined_FUBC, Combined_FUBC$Original_year)%>% 
-  relocate( Year, .after = Original_year)  
+  relocate( Year, .after = Original_year)  %>%  mutate(
+  Original_sub_country_region="") %>% 
+  relocate(Original_sub_country_region, .after = Original_country) 
 
 write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
 
@@ -241,7 +244,7 @@ write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FAL
 ##############################################################################################################################
 #Put Country level data into agreed format
 Combined_FUBC_long <-  Combined_FUBC_wide %>% 
-  tidyr::pivot_longer(cols=c(-Year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website),
+  tidyr::pivot_longer(cols=c(-Year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website, -Original_sub_country_region),
                       values_to = "Value", 
                       names_to = "Variable_abbreviation") %>% 
 mutate(Variable=case_when(
@@ -289,21 +292,139 @@ mutate(Variable=case_when(
     str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
     str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
     str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
-  )) %>% mutate(
-    Original_sub_country_region=""
-  ) %>% 
+  )) %>% 
+  # mutate(
+  #   Original_sub_country_region=""
+  # ) 
+#%>% 
   relocate( Original_sub_country_region, .after = Original_country) %>% 
   relocate( Variable,Units, .after = Variable_abbreviation)   %>% 
   relocate( Source,Website, .after = Value) 
 
 write.csv(Combined_FUBC_long,"./data/tidy/Combined_FUBC_long.csv",row.names= FALSE)  
 
+#Put Sub-country data into wide format
+FUBC_combined_sub_country_wide <-FUBC_IFA_2026 %>% 
+  rename(Crop_area_receiving_organic_only_fertilizer_ha=Crop_Area_receiving_organic_only_fertilizer_ha, 
+         Crop_area_receiving_no_fertilizer_pc=Crop_Area_receiving_no_fertilizer_pc,
+         Crop_area_receiving_no_fertilizer_ha=Crop_Area_receiving_no_fertilizer_ha) %>% 
+  mutate(ISO3_code=countrycode::countrycode(Original_country,origin="country.name", destination="iso3c"), 
+         UN_country=countrycode::countrycode(ISO3_code, origin="iso3c", destination="country.name")) 
 
-#Put Sub-country data into agreed (long) format
-Put in Un cpuntry and ISO3 code info and UN crop? (use same fucntion as above. )
+#Create column with UN crop names
+FUBC_combined_sub_country_wide <- FUBC_to_UNFAO_crop_names(FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_crop) 
+
+#Create column with numeric Year based on character information
+FUBC_combined_sub_country_wide <- fubc_year_converter (FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_year)
+
+
+
+#Check paper where I compare colnames in sub-country and country dataframes
+Consider adding mean UtilizedAgricultural_area_of_region_ha/ It may not work as you need sum over all sub-regions and there could be duplicates of this value.
+
+HERE!!!!!16/4/2026
+
+#Select columns of interest in same order as Combined_FUBC_wide
+FUBC_combined_sub_country_wide100 <- FUBC_combined_sub_country_wide %>% select(
+  UN_country, 
+)
+
+View(FUBC_combined_sub_country_wide100)
+#Select 
+
+See what column names are in Combined_FUBC_wide
+colnames(FUBC_combined_sub_country_wide)
+colnames(Combined_FUBC_wide)
+
+Align column names of df for sub-region  to that of country level and same order
+
+
+
+
+
+write.csv(FUBC_combined_sub_country_wide????,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)
+
+
+#Put sub-country data into long format
+  
+
+
+
+View(FUBC_IFA_2026)
+
+
+HERE!!!!!!!!!!!!!!!
+
+
+
+
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+Put in Un country and ISO3 code info and UN crop? (use same fucntion as above. )
 
 Combined_sub_region_FUBC_long <-  FUBC_IFA_2026 %>% 
-  tidyr::pivot_longer(cols=c(-Original_year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website),
+  tidyr::pivot_longer(cols=c(-Original_year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Year, -Source, -Website),
                       values_to = "Value", 
                       names_to = "Variable_abbreviation") %>% 
   mutate(Variable=case_when(
