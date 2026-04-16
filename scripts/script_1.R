@@ -105,7 +105,7 @@ FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>%
          Aver_P2O5_rate_kg_ha=(P2O5_k_t*1000000)/Crop_area_ha,
          Aver_K2O_rate_kg_ha=(K2O_k_t*1000000)/Crop_area_ha,
          Aver_N_P2O5_K2O_rate_kg_ha=Aver_N_rate_kg_ha+Aver_K2O_rate_kg_ha+Aver_K2O_rate_kg_ha, 
-         Source="IFA", 
+         Source="IFA_2026", 
          Website="https://ifastat.org/")
 
 
@@ -221,20 +221,10 @@ Combined_FUBC <- FUBC_to_UNFAO_crop_names(Combined_FUBC, Combined_FUBC$Original_
   relocate( UN_crop, .before = Crop_area_ha) 
 
 #Create column with numeric Year based on character information
-Combined_FUBC <- fubc_year_converter (Combined_FUBC, Combined_FUBC$Original_year)%>% 
+Combined_FUBC_wide <- fubc_year_converter (Combined_FUBC, Combined_FUBC$Original_year)%>% 
   relocate( Year, .after = Original_year)  
 
-write.csv(Combined_FUBC,"./data/tidy/Combined_FUBC.csv",row.names= FALSE)
-
-Put Country level data into agreed format
-Put Sub-country data into agreed format
-
-
-
-
-
-
-
+write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
 
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
@@ -249,27 +239,131 @@ Put Sub-country data into agreed format
 # write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
 
 ##############################################################################################################################
+#Put Country level data into agreed format
+Combined_FUBC_long <-  Combined_FUBC_wide %>% 
+  tidyr::pivot_longer(cols=c(-Year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website),
+                      values_to = "Value", 
+                      names_to = "Variable_abbreviation") %>% 
+mutate(Variable=case_when(
+  str_detect(Variable_abbreviation, regex("^Crop_area_ha$", ignore_case=FALSE))~"Crop area",
+  str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"Crop area fertilized",
+  str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving no fertilizer",
+  str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving organic only fertilizer",
+  str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"Yield crop product",
+  str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Nitrogen fertilizer consumption",
+  str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"P2O5 consumption",
+  str_detect(Variable_abbreviation, regex("^K2O_k_t$", ignore_case=FALSE))~"K2O consumption",
+  str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_k_t$", ignore_case=FALSE))~"Nitrogen, P2O5, and K2O consumption combined",
+  str_detect(Variable_abbreviation, regex("^N_rate_kg_ha$", ignore_case=FALSE))~"Nitrogen fertilizer rate where it is applied",
+  str_detect(Variable_abbreviation, regex("^P2O5_rate_kg_ha$", ignore_case=FALSE))~"P2O5 fertilizer rate where it is applied",
+  str_detect(Variable_abbreviation, regex("^K2O_rate_kg_ha$", ignore_case=FALSE))~"K2O fertilizer rate where it is applied",
+  str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"Nitrogen, P2O5, and K2O fertilizer rate where it is applied",
+  str_detect(Variable_abbreviation, regex("^N_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with N fertilizer",
+  str_detect(Variable_abbreviation, regex("^P2O5_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with P2O5 fertilizer",
+  str_detect(Variable_abbreviation, regex("^K2O_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with K2O fertilizer",
+  str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with N, P2O5, or K2O fertilizer",
+  str_detect(Variable_abbreviation, regex("^Aver_N_rate_kg_ha$", ignore_case=FALSE))~"Average nitrogen fertilizer rate across crop area",
+  str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"Average P2O5 fertilizer rate across crop area",
+  str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average K2O fertilizer rate across crop area",
+  str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average nitrogen, P2O5 and K2O fertilizer rate across crop area",
+))%>% 
+  mutate(Units=case_when(
+    str_detect(Variable_abbreviation, regex("^Crop_area_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"kg crop product per hectare",
+    str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Thousand metric tonnes N equivalent",
+    str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"Thousand metric tonnes P2O5 equivalent",
+    str_detect(Variable_abbreviation, regex("^K2O_k_t$", ignore_case=FALSE))~"Thousand metric  tonnes K2O equivalent",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_k_t$", ignore_case=FALSE))~"Thousand metric tonnes N, P2O5 and K2O equivalent",
+    str_detect(Variable_abbreviation, regex("^N_rate_kg_ha$", ignore_case=FALSE))~"kg N per hectare",
+    str_detect(Variable_abbreviation, regex("^P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
+    str_detect(Variable_abbreviation, regex("^K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^N_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^P2O5_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^K2O_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^Aver_N_rate_kg_ha$", ignore_case=FALSE))~"kg N per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
+  )) %>% mutate(
+    Original_sub_country_region=""
+  ) %>% 
+  relocate( Original_sub_country_region, .after = Original_country) %>% 
+  relocate( Variable,Units, .after = Variable_abbreviation)   %>% 
+  relocate( Source,Website, .after = Value) 
+
+write.csv(Combined_FUBC_long,"./data/tidy/Combined_FUBC_long.csv",row.names= FALSE)  
+
+
+#Put Sub-country data into agreed (long) format
+Put in Un cpuntry and ISO3 code info and UN crop? (use same fucntion as above. )
+
+Combined_sub_region_FUBC_long <-  FUBC_IFA_2026 %>% 
+  tidyr::pivot_longer(cols=c(-Original_year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website),
+                      values_to = "Value", 
+                      names_to = "Variable_abbreviation") %>% 
+  mutate(Variable=case_when(
+    str_detect(Variable_abbreviation, regex("^Crop_area_ha$", ignore_case=FALSE))~"Crop area",
+    str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"Crop area fertilized",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving no fertilizer",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving organic only fertilizer",
+    str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"Yield crop product",
+    str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Nitrogen fertilizer consumption",
+    str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"P2O5 consumption",
+    str_detect(Variable_abbreviation, regex("^K2O_k_t$", ignore_case=FALSE))~"K2O consumption",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_k_t$", ignore_case=FALSE))~"Nitrogen, P2O5, and K2O consumption combined",
+    str_detect(Variable_abbreviation, regex("^N_rate_kg_ha$", ignore_case=FALSE))~"Nitrogen fertilizer rate where it is applied",
+    str_detect(Variable_abbreviation, regex("^P2O5_rate_kg_ha$", ignore_case=FALSE))~"P2O5 fertilizer rate where it is applied",
+    str_detect(Variable_abbreviation, regex("^K2O_rate_kg_ha$", ignore_case=FALSE))~"K2O fertilizer rate where it is applied",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"Nitrogen, P2O5, and K2O fertilizer rate where it is applied",
+    str_detect(Variable_abbreviation, regex("^N_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with N fertilizer",
+    str_detect(Variable_abbreviation, regex("^P2O5_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with P2O5 fertilizer",
+    str_detect(Variable_abbreviation, regex("^K2O_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with K2O fertilizer",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_pc_fert$", ignore_case=FALSE))~"Percentage of crop area fertilized with N, P2O5, or K2O fertilizer",
+    str_detect(Variable_abbreviation, regex("^Aver_N_rate_kg_ha$", ignore_case=FALSE))~"Average nitrogen fertilizer rate across crop area",
+    str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"Average P2O5 fertilizer rate across crop area",
+    str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average K2O fertilizer rate across crop area",
+    str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average nitrogen, P2O5 and K2O fertilizer rate across crop area",
+  ))%>% 
+  mutate(Units=case_when(
+    str_detect(Variable_abbreviation, regex("^Crop_area_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"kg crop product per hectare",
+    str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Thousand metric tonnes N equivalent",
+    str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"Thousand metric tonnes P2O5 equivalent",
+    str_detect(Variable_abbreviation, regex("^K2O_k_t$", ignore_case=FALSE))~"Thousand metric  tonnes K2O equivalent",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_k_t$", ignore_case=FALSE))~"Thousand metric tonnes N, P2O5 and K2O equivalent",
+    str_detect(Variable_abbreviation, regex("^N_rate_kg_ha$", ignore_case=FALSE))~"kg N per hectare",
+    str_detect(Variable_abbreviation, regex("^P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
+    str_detect(Variable_abbreviation, regex("^K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^N_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^P2O5_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^K2O_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^N_P2O5_K2O_pc_fert$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^Aver_N_rate_kg_ha$", ignore_case=FALSE))~"kg N per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
+    str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
+  )) %>% mutate(
+    Original_sub_country_region=""
+  ) %>% 
+  relocate( Original_sub_country_region, .after = Original_country) %>% 
+  relocate( Variable,Units, .after = Variable_abbreviation)   %>% 
+  relocate( Source,Website, .after = Value) 
+
+
+
+
+HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
 
 #Simple analysis
-#Create long dataframe for plot
-Combined_FUBC_long <- Combined_FUBC %>% 
-  select(-Original_country, 
-         -Original_year,
-         -Source,
-         -Website, 
-         -UN_country) %>% 
-  tidyr::pivot_longer(cols=c(-Year,-ISO3_code, -UN_crop, -Original_crop),
-                      values_to = "value")
-View(Combined_FUBC_long)
-
-
-USA <- filter(Combined_FUBC_long, 
-              ISO3_code=="USA", 
-              UN_crop=="Wheat",
-              name%in%c("N_rate_kg_ha"))
-
-
-
 View(USA)
 
 plot <- ggplot(USA,
