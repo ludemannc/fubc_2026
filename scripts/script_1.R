@@ -8,6 +8,7 @@ library(stringr)
 library(ggplot2)
 library(readxl)
 library(countrycode)
+library(ggpmisc)
 
 #Functions
 source("./scripts/functions/FUBC_to_UNFAO_crop_names.R")
@@ -81,6 +82,9 @@ FUBC_IFA_2026 <- FUBC_IFA_2026 %>%
          -Application_P2O5_mineral_t, 
          -Application_K2O_mineral_t)
 
+IFA_source_2026 <- "IFA_2026"
+IFA_website_2026 <-   "https://ifastat.org/"
+
 FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>% 
   select(Original_country, Original_crop, Original_year,
          Crop_area_ha,Crop_area_fertilized_ha,Crop_Area_receiving_organic_only_fertilizer_ha,
@@ -106,8 +110,8 @@ FUBC_IFA_2026_country_level <- FUBC_IFA_2026%>%
          Aver_P2O5_rate_kg_ha=(P2O5_k_t*1000000)/Crop_area_ha,
          Aver_K2O_rate_kg_ha=(K2O_k_t*1000000)/Crop_area_ha,
          Aver_N_P2O5_K2O_rate_kg_ha=Aver_N_rate_kg_ha+Aver_K2O_rate_kg_ha+Aver_K2O_rate_kg_ha, 
-         Source="IFA_2026", 
-         Website="https://ifastat.org/")
+         Source=IFA_source_2026, 
+         Website=IFA_website_2026)
 
 
 FUBC_IFA_2026_area_production_yield <- FUBC_IFA_2026%>% 
@@ -317,113 +321,64 @@ FUBC_combined_sub_country_wide <- FUBC_to_UNFAO_crop_names(FUBC_combined_sub_cou
 #Create column with numeric Year based on character information
 FUBC_combined_sub_country_wide <- fubc_year_converter (FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_year)
 
-
-#Check paper where I compare colnames in sub-country and country dataframes
-Consider adding mean UtilizedAgricultural_area_of_region_ha/ It may not work as you need sum over all sub-regions and there could be duplicates of this value.
-
-HERE!!!!!16/4/2026
+#Add calculated columns
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% mutate(
+  N_P2O5_K2O_rate_kg_ha=N_rate_kg_ha+P2O5_rate_kg_ha+K2O_rate_kg_ha,      
+  Aver_N_rate_kg_ha=(N_k_t*1000000)/Crop_area_ha,
+       Aver_P2O5_rate_kg_ha=(P2O5_k_t*1000000)/Crop_area_ha,
+       Aver_K2O_rate_kg_ha=(K2O_k_t*1000000)/Crop_area_ha,
+       Aver_N_P2O5_K2O_rate_kg_ha=(N_P2O5_K2O_k_t*1000000)/Crop_area_ha,
+       Source=IFA_source_2026, 
+       Website=IFA_website_2026) 
 
 #Select columns of interest in same order as Combined_FUBC_wide
-FUBC_combined_sub_country_wide100 <- FUBC_combined_sub_country_wide %>% select(
-  UN_country, 
-)
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
+  UN_country, ISO3_code,
+  Original_country,
+  Original_sub_country_region,
+  Original_year, Year,
+  Original_crop, UN_crop,
+  Utilized_Agricultural_Area_of_region_ha,
+  Field_Crop_Area_of_region_ha,
+  Crop_area_ha,
+  Crop_area_fertilized_ha,
+  Crop_area_receiving_organic_only_fertilizer_ha,
+  Crop_area_receiving_no_fertilizer_ha,
+  Crop_Area_receiving_organic_only_fertilizer_pc,
+  Crop_area_receiving_no_fertilizer_pc,
+  Share_of_regional_field_crop_area_pc,
+  Share_of_regional_Utilized_Agricultural_Area_pc,
+  Yield_kg_ha,
+  N_k_t,
+  P2O5_k_t,
+  K2O_k_t,
+  N_P2O5_K2O_k_t,
+N_rate_kg_ha,
+P2O5_rate_kg_ha,
+K2O_rate_kg_ha, 
+N_P2O5_K2O_rate_kg_ha,      
+Aver_N_rate_kg_ha,
+Aver_P2O5_rate_kg_ha,
+Aver_K2O_rate_kg_ha,
+Aver_N_P2O5_K2O_rate_kg_ha,
+Source, 
+Website) %>% 
+  rename(Utilized_agricultural_area_of_region_ha=Utilized_Agricultural_Area_of_region_ha,
+         Field_crop_area_of_region_ha=Field_Crop_Area_of_region_ha,
+         Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,
+         Crop_area_receiving_organic_only_fertilizer_pc=Crop_Area_receiving_organic_only_fertilizer_pc)
+  
+write.csv(FUBC_combined_sub_country_wide,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)  
 
-View(FUBC_combined_sub_country_wide100)
-#Select 
-
-See what column names are in Combined_FUBC_wide
-colnames(FUBC_combined_sub_country_wide)
-colnames(Combined_FUBC_wide)
-
-Align column names of df for sub-region  to that of country level and same order
+#We do not put sub-country data into long format because some data are regional level e.g. 
+#Utilized_agricultural_area_of_region_ha and Share_of_regional_utilized_agricultural_area_pc. 
 
 
 
-
-
-write.csv(FUBC_combined_sub_country_wide????,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)
-
-
-#Put sub-country data into long format
-  
-
-
-
-View(FUBC_IFA_2026)
-
-
-HERE!!!!!!!!!!!!!!!
-
-
-
-
-
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-Put in Un country and ISO3 code info and UN crop? (use same fucntion as above. )
-
-Combined_sub_region_FUBC_long <-  FUBC_IFA_2026 %>% 
-  tidyr::pivot_longer(cols=c(-Original_year,-Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Year, -Source, -Website),
+#Put Sub-country data into long format
+FUBC_combined_sub_country_long <-   FUBC_combined_sub_country_wide %>% 
+  tidyr::pivot_longer(cols=c(-Year,-Original_country,-UN_country, -ISO3_code, -UN_crop, -Original_crop, -Original_year, 
+                             -Source, -Website, -Original_sub_country_region),
                       values_to = "Value", 
                       names_to = "Variable_abbreviation") %>% 
   mutate(Variable=case_when(
@@ -448,6 +403,13 @@ Combined_sub_region_FUBC_long <-  FUBC_IFA_2026 %>%
     str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"Average P2O5 fertilizer rate across crop area",
     str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average K2O fertilizer rate across crop area",
     str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"Average nitrogen, P2O5 and K2O fertilizer rate across crop area",
+    
+    str_detect(Variable_abbreviation, regex("^Utilized_agricultural_area_of_region_ha$", ignore_case=FALSE))~"Utilized agricultural area of region",
+    str_detect(Variable_abbreviation, regex("^Field_crop_area_of_region_ha$", ignore_case=FALSE))~"Field crop area of region",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_pc$", ignore_case=FALSE))~"Crop area receiving organic only fertilizer",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_pc$", ignore_case=FALSE))~"Crop area receiving no fertilizer",
+    str_detect(Variable_abbreviation, regex("^Share_of_regional_field_crop_area_pc$", ignore_case=FALSE))~"Share of regional field crop area",
+    str_detect(Variable_abbreviation, regex("^Share_of_regional_utilized_agricultural_area_pc$", ignore_case=FALSE))~"Share of regional utilized agricultural area",
   ))%>% 
   mutate(Units=case_when(
     str_detect(Variable_abbreviation, regex("^Crop_area_ha$", ignore_case=FALSE))~"ha",
@@ -471,157 +433,114 @@ Combined_sub_region_FUBC_long <-  FUBC_IFA_2026 %>%
     str_detect(Variable_abbreviation, regex("^Aver_P2O5_rate_kg_ha$", ignore_case=FALSE))~"kg P2O5 per hectare",
     str_detect(Variable_abbreviation, regex("^Aver_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg K2O per hectare",
     str_detect(Variable_abbreviation, regex("^Aver_N_P2O5_K2O_rate_kg_ha$", ignore_case=FALSE))~"kg N,P2O5 and K2O per hectare",
-  )) %>% mutate(
-    Original_sub_country_region=""
-  ) %>% 
+    
+    str_detect(Variable_abbreviation, regex("^Utilized_agricultural_area_of_region_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Field_crop_area_of_region_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_pc$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_pc$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^Share_of_regional_field_crop_area_pc$", ignore_case=FALSE))~"Percentage",
+    str_detect(Variable_abbreviation, regex("^Share_of_regional_utilized_agricultural_area_pc$", ignore_case=FALSE))~"Percentage",
+  )) %>% 
+  # mutate(
+  #   Original_sub_country_region=""
+  # ) 
+  #%>% 
   relocate( Original_sub_country_region, .after = Original_country) %>% 
   relocate( Variable,Units, .after = Variable_abbreviation)   %>% 
   relocate( Source,Website, .after = Value) 
 
+write.csv(FUBC_combined_sub_country_long,"./data/tidy/FUBC_combined_sub_country_long .csv",row.names= FALSE)  
+
+#Visualise data  
+box_plot_N_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                           aes(x=UN_country, y=N_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+box_plot_N_kg_ha_by_crop_sub_country_2026_only
+
+#Save plot
+ggsave("./results/box_plot_N_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_N_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
 
 
 
-HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                           aes(x=UN_country, y=P2O5_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 
-#Simple analysis
-View(USA)
+box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only 
 
-plot <- ggplot(USA,
-                       aes(x=Year,y=value ))+
-geom_point()+
-    geom_smooth(method = "lm", se = FALSE, color = "red") +
-  theme_minimal()
-
-plot
-plot_N_kg_ha
-
-str(Combined_FUBC_long)
-View(Combined_FUBC_long)
+#Save plot
+ggsave("./results/box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
 
 
+box_plot_K2O_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                              aes(x=UN_country, y=K2O_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 
-Combined_FUBC
+box_plot_K2O_kg_ha_by_crop_sub_country_2026_only
 
-
-
-
-
-
-
-
-
-View()
-
+#Save plot
+ggsave("./results/box_plot_K2O_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_K2O_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
 
 
+#Results across all years
+#Make plots manageable by adding UN region to dataframe
+Combined_FUBC_wide <- Combined_FUBC_wide %>% 
+  mutate(UN_region=countrycode::countrycode(ISO3_code,origin="iso3c", destination="un.region.name")) %>% 
+  mutate(UN_region = if_else(ISO3_code == "TWN", "Asia", UN_region),
+         UN_region = if_else(ISO3_code == "YDYE", "Asia", UN_region))
 
 
+N_kg_ha_by_crop_country_all_years <- ggplot(Combined_FUBC_wide %>% filter(UN_crop%in%c("Wheat")), 
+                                                           aes(x=Year, y=N_rate_kg_ha)) +
+  geom_point()+
+  facet_wrap(~UN_region) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 
+N_kg_ha_by_crop_country_all_years
 
-
-
-View(Combined_FUBC)
-
-
-
-
-Add UN crop names
-
-
-
-
-#Fill in gaps in country codes/names
-Central Africa Republic is Central African Republic and CAF #https://www.iban.com/country-codes
-
-
-#https://www.iso.org/glossary-for-iso-3166.html
-Democratic Yemen (YD) and Yemen Arab Republic (YE) merged into the Republic of Yemen (YE) in 1990. 
-The code element used for the formerly used country name Democratic Yemen is YDYE.
-
-
-View(A)
-
-Combined_FUBC$ISO3_code <- countrycode()
-  
-mutate(ISO3_code=countrycode::countrycode(Area, origin="country.name", destination="iso3c")) %>%   
-  Combined_FUBC$UN_country <-   
+#Save plot
+ggsave("./results/N_kg_ha_by_crop_country_all_years.jpg",N_kg_ha_by_crop_country_all_years,
+       width = 20, height = 30, units = "cm")
 
 
 
-
-
-#Turn into format that was agreed upon by Coello, Ludemann and Ray
-
-
-#Create dataframe with aggregated country values based on sub-country data
-
-View(df)
-
-df1 <- df %>% 
-  group_by(Country, Average_years, Crop) %>% 
-  summarise(
-    across(
-      .cols=where(is.numeric),
-      .fns  = \(x) sum(x, na.rm = TRUE)
-    )) %>% 
-  ungroup() %>% 
-  mutate(Application_N_mineral_kg_ha=(Application_N_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha,
-         Application_P2O5_mineral_kg_ha=(Application_P2O5_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha,
-         Application_K2O_mineral_kg_ha=(Application_K2O_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha)
-
-
-View(df1)
-
-
-df1 <- df %>% 
-  group_by(Country, Average_years, Crop) %>% 
-  summarise(
-    across(
-      .cols=where(is.numeric)&!matches("(_kg_ha$|t_ha$)"),
-      .fns  = \(x) sum(x, na.rm = TRUE)
-    )) %>% 
-  ungroup() %>% 
-  mutate(Application_N_mineral_kg_ha=(Application_N_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha,
-         Application_P2O5_mineral_kg_ha=(Application_P2O5_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha,
-        Application_K2O_mineral_kg_ha=(Application_K2O_mineral_t*1000)/Crop_Area_receiving_mineral_fertilizer_ha)
-
-
-View(df1)
-
-summarise(
-  across(
-    where(is.numeric) - matches("(_kg_ha$|t_ha$)"),
-    ~ sum(.x, na.rm = TRUE)
+N_kg_ha_by_crop_country_all_years <- ggplot(
+  Combined_FUBC_wide %>% filter(UN_crop %in% c("Wheat")),
+  aes(x = Year, y = N_rate_kg_ha)
+) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  stat_poly_eq(
+    aes(label = paste(..eq.label.., ..rr.label.., sep = "~~~")),
+    formula = y ~ x,
+    parse = TRUE,
+    size = 3,
+    color = "black"
+  ) +
+  facet_wrap(~ UN_region) +
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    legend.position = "bottom"
   )
-)
 
-View(df1)
-
-
-#Now compare average rates for on fertilized crop area based on weighted averages and see if they align
-#Multiply her ha fertilizer application rates by Crop areas to see if totals are close to those from df1. Differences? 
-#Then something is awry. 
-
-
-#Get total areas by crop and country
-#Get total crop areas_ha for each crop for each country incl Imp and Perm Grass
-#Make this a column in df2 so that the average application rates can be multiplied by area and then divided by 
-
-
-df2 <- select(df1, Country, Average_years, Crop, Crop_Area_ha, )
-
-View(df2)
+N_kg_ha_by_crop_country_all_years
 
 
 
-Note that Application_N_mineral_kg_ha is average for area that is fertilized. 
-I can also estimate averages across all crop area to compare with previous surveys. 
 
-df2 <- df
-View(df)
-
-
-View(df1)
+#Old code below here
+##############################################################
 
 
 
@@ -630,23 +549,14 @@ View(df1)
 
 
 
-#Tidy data
 
-#See if multiplication of average application rates and areas of cropland fertilized give same total fertilizer
-#application rates.
-df <- df%>% 
-  mutate(Test_Crop_Area_receiving_mineral_fertilizer_ha=Crop_Area_ha-(Crop_Area_receiving_organic_only_fertilizer_ha+Crop_Area_receiving_no_fertilizer_ha), 
-         Delta_Crop_Area_receiving_mineral_fertilizer_ha=Test_Crop_Area_receiving_mineral_fertilizer_ha-Crop_Area_receiving_mineral_fertilizer_ha, 
-         Test_Application_N_mineral_t=Crop_Area_receiving_mineral_fertilizer_ha*Application_N_mineral_kg_ha/1000, 
-         Test_Application_P2O5_mineral_t=Crop_Area_receiving_mineral_fertilizer_ha*Application_P2O5_mineral_kg_ha/1000, 
-         Test_Application_K2O_mineral_t=Crop_Area_receiving_mineral_fertilizer_ha*Application_K2O_mineral_kg_ha/1000, 
-         Delta_Application_N_mineral_t=Test_Application_N_mineral_t-Application_N_mineral_t, 
-         Delta_Application_P2O5_mineral_t=Test_Application_P2O5_mineral_t-Application_P2O5_mineral_t, 
-         Delta_Application_K2O_mineral_t=Test_Application_K2O_mineral_t-Application_K2O_mineral_t, 
-         Delta_Application_N_mineral_t=(Delta_Application_N_mineral_t/Application_N_mineral_t)*100,
-         Delta_Application_P2O5_mineral_t=(Delta_Application_P2O5_mineral_t/Application_P2O5_mineral_t)*100,
-         Delta_Application_K2O_mineral_t=(Delta_Application_K2O_mineral_t/Application_K2O_mineral_t)*100)
-View(df)
+
+
+
+
+
+
+
 #visualise data
 box_plot_N_kg_ha_by_crop_country <- ggplot(df, 
        aes(x=Country, y=Application_N_mineral_kg_ha)) +
