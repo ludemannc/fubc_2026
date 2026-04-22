@@ -515,7 +515,7 @@ ggsave("./results/N_kg_ha_by_crop_country_all_years.jpg",N_kg_ha_by_crop_country
 
 
 N_kg_ha_by_crop_country_all_years <- ggplot(
-  Combined_FUBC_wide %>% filter(UN_crop %in% c("Wheat")),
+  Combined_FUBC_wide %>% filter(UN_crop %in% c("Wheat", "Rice", "Maize (corn)", "Barley")),
   aes(x = Year, y = N_rate_kg_ha)
 ) +
   geom_point() +
@@ -527,7 +527,7 @@ N_kg_ha_by_crop_country_all_years <- ggplot(
     size = 3,
     color = "black"
   ) +
-  facet_wrap(~ UN_region) +
+  facet_wrap(~ UN_region+UN_crop, ncol=4) +
   theme_bw() +
   theme(
     axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
@@ -535,8 +535,7 @@ N_kg_ha_by_crop_country_all_years <- ggplot(
   )
 
 N_kg_ha_by_crop_country_all_years
-
-
+View(Combined_FUBC_wide)
 
 #Old code below here
 ##############################################################
