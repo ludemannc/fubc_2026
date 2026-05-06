@@ -535,4 +535,3 @@ N_kg_ha_by_crop_country_all_years <- ggplot(
   )
 
 N_kg_ha_by_crop_country_all_years
-View(Combined_FUBC_wide)
