@@ -9,6 +9,7 @@ library(ggplot2)
 library(readxl)
 library(countrycode)
 library(ggpmisc)
+library(tidyverse)
 
 #Functions
 source("./scripts/functions/FUBC_to_UNFAO_crop_names.R")
@@ -18,6 +19,22 @@ source("./scripts/functions/fubc_year_converter.R")
 options(scipen = 999) #Do not have values in scientific format
 
 #Upload data
+#Data from FAOSTAT: https://www.fao.org/faostat/en/#data/QCL Bulk Downloads>All Data Normalised> No flags
+FAOSTAT<- read_csv("data/raw/Production_Crops_Livestock_E_All_Data_NOFLAG.csv")
+FAOSTAT<-select(FAOSTAT, 
+                -`Area Code`,
+                -`Area Code (M49)`,
+                -`Item Code (CPC)`,
+                -`Element Code`,
+                -`Item Code`) %>% 
+  filter(Unit=="ha") %>% 
+  pivot_longer(cols=-c(Area, Item, Element, Unit)) %>% 
+  mutate(name = as.numeric(sub("^Y", "", name))) %>% 
+  mutate(ISO3_code=countrycode::countrycode(Area,origin="country.name", destination="iso3c")) %>% 
+  rename(Year=name, UN_crop_area_ha=value) %>% 
+  select(-Element, -Unit, -Area) %>% 
+  filter(!is.na(ISO3_code))
+
 #Data from 1970s and 1980s digitised by Fernando Coello (previously not digitised in FUBC DRYAD)
 FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx", 
                                         col_types = c("text", "numeric", "text", 
@@ -236,7 +253,25 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>%
   mutate(Season=NA) %>% 
   relocate(Season, .before = Original_crop)
 
+#Add FAO_Crop_area_ha data column to show the extent to which survey data represents total areas. 
+Combined_FUBC_wide <- merge(Combined_FUBC_wide, 
+                            FAOSTAT, 
+                            all.x=T,
+                            by.x=c("ISO3_code", "Year", "UN_crop"), 
+                            by.y=c("ISO3_code", "Year", "Item")) %>% 
+  relocate(UN_crop_area_ha, .before=Crop_area_ha)
 
+#Order for reporting
+Combined_FUBC_wide <- Combined_FUBC_wide %>% 
+  arrange(Year, UN_country,UN_crop,Season  ) %>% 
+  mutate(IFA_survey_area_divided_by_UN_area=Crop_area_ha/UN_crop_area_ha) #Add check to see how different IFA and FAO survey areas are and show combinations with greatest differences
+
+#Filter to combinations with most differences in crop areas between IFA and FAO crop area (note that IFA differentiates by within crop types e.g. spring barley so the FAO areas may not fully align)
+# Combined_FUBC_wide1 <- Combined_FUBC_wide %>%
+#   filter(UN_crop_area_ha>10000) %>%
+#   filter(IFA_survey_area_divided_by_UN_area < 0.5 | IFA_survey_area_divided_by_UN_area > 2)
+# View(Combined_FUBC_wide1)
+View(Combined_FUBC_wide)
 write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
@@ -566,4 +601,11 @@ Summary_countries <- rbind(Summary_countries_years_country,
                            Summary_countries_years_sub_country) %>% 
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
+
+
+
+
+
+
+
 
