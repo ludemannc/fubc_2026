@@ -609,12 +609,3 @@ Summary_countries <- rbind(Summary_countries_years_country,
                            Summary_countries_years_sub_country) %>% 
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
-
-
-
-
-
-
-
-
-
