@@ -264,14 +264,21 @@ Combined_FUBC_wide <- merge(Combined_FUBC_wide,
 #Order for reporting
 Combined_FUBC_wide <- Combined_FUBC_wide %>% 
   arrange(Year, UN_country,UN_crop,Season  ) %>% 
-  mutate(IFA_survey_area_divided_by_UN_area=Crop_area_ha/UN_crop_area_ha) #Add check to see how different IFA and FAO survey areas are and show combinations with greatest differences
-
+  mutate(IFA_survey_area_divided_by_UN_area=Crop_area_ha/UN_crop_area_ha) %>%  #Add check to see how different IFA and FAO survey areas are and show combinations with greatest differences
+mutate(Note="")
 #Filter to combinations with most differences in crop areas between IFA and FAO crop area (note that IFA differentiates by within crop types e.g. spring barley so the FAO areas may not fully align)
 # Combined_FUBC_wide1 <- Combined_FUBC_wide %>%
 #   filter(UN_crop_area_ha>10000) %>%
 #   filter(IFA_survey_area_divided_by_UN_area < 0.5 | IFA_survey_area_divided_by_UN_area > 2)
 # View(Combined_FUBC_wide1)
 View(Combined_FUBC_wide)
+
+Note_agribenchmark <- "Survey data were collected with a goal of representing at least 80% crop area. While average application rates for these crop and country combinations may reflect what happens across the country, this may not be the case for percentage areas fertilized, total fertilizer use or total crop area data."
+
+Combined_FUBC_wide <- Combined_FUBC_wide %>%
+  mutate(Note = if_else(Original_year %in% c("2019-2021", "2020-2022", "2021-2023"),Note_agribenchmark,
+                        Note))
+
 write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
@@ -288,7 +295,7 @@ write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FAL
 ##############################################################################################################################
 #Put Country level data into agreed format
 Combined_FUBC_long <-  Combined_FUBC_wide %>% 
-  tidyr::pivot_longer(cols=c(-Year,-Season, -Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website, -Original_sub_country_region),
+  tidyr::pivot_longer(cols=c(-Year,-Season, -Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website, -Original_sub_country_region, -Note, ),
                       values_to = "Value", 
                       names_to = "Variable_abbreviation") %>% 
 mutate(Variable=case_when(
@@ -296,6 +303,7 @@ mutate(Variable=case_when(
   str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"Crop area fertilized",
   str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving no fertilizer",
   str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"Crop area receiving organic only fertilizer",
+  str_detect(Variable_abbreviation, regex("^UN_crop_area_ha$", ignore_case=FALSE))~"UN crop area",
   str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"Yield crop product",
   str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Nitrogen fertilizer consumption",
   str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"P2O5 consumption",
@@ -319,6 +327,7 @@ mutate(Variable=case_when(
     str_detect(Variable_abbreviation, regex("^Crop_area_fertilized_ha$", ignore_case=FALSE))~"ha",
     str_detect(Variable_abbreviation, regex("^Crop_area_receiving_no_fertilizer_ha$", ignore_case=FALSE))~"ha",
     str_detect(Variable_abbreviation, regex("^Crop_area_receiving_organic_only_fertilizer_ha$", ignore_case=FALSE))~"ha",
+    str_detect(Variable_abbreviation, regex("^UN_crop_area_ha$", ignore_case=FALSE))~"ha",
     str_detect(Variable_abbreviation, regex("^Yield_kg_ha$", ignore_case=FALSE))~"kg crop product per hectare",
     str_detect(Variable_abbreviation, regex("^N_k_t$", ignore_case=FALSE))~"Thousand metric tonnes N equivalent",
     str_detect(Variable_abbreviation, regex("^P2O5_k_t$", ignore_case=FALSE))~"Thousand metric tonnes P2O5 equivalent",
@@ -412,7 +421,6 @@ Website) %>%
 FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% 
   mutate(Season=NA) %>% 
  relocate(Season, .before = Original_crop)
-
 write.csv(FUBC_combined_sub_country_wide,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)  
 
 #We do not put sub-country data into long format because some data are regional level e.g. 
@@ -601,6 +609,7 @@ Summary_countries <- rbind(Summary_countries_years_country,
                            Summary_countries_years_sub_country) %>% 
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
+
 
 
 
