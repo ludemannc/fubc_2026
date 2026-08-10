@@ -33,7 +33,7 @@ FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx",
 FUBC_Ludemann <- read_csv("data/raw/FUBC_1_to_9_data.csv")
 
 #New Survey data from IFA
-FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset.csv", 
+FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V2.csv", 
                col_types = cols(Yield_t_ha = col_number()))
 
 #Standardise column names and units etc so they adhere to FUBC DRYAD style
@@ -61,7 +61,7 @@ FUBC_IFDC<- FUBC_IFDC %>%
          Aver_N_P2O5_K2O_rate_kg_ha=Aver_N_rate_kg_ha+Aver_P2O5_rate_kg_ha+Aver_K2O_rate_kg_ha, 
          ) %>% 
   select(-N_total, -P2O5_total, -K2O_total, -NPK_total, -...17)
-     
+
 FUBC_IFA_2026 <- FUBC_IFA_2026 %>% 
   rename(Original_country=Country,
          Original_sub_country_region=Subregion,
@@ -214,8 +214,8 @@ Combined_FUBC <- Combined_FUBC %>%
 #################################################################
 #Check that all codes have been attributed to Original_country
 # A <- select(Combined_FUBC,
-#             Original_country, 
-#             UN_country, 
+#             Original_country,
+#             UN_country,
 #             ISO3_code) %>% unique()
 # 
 # View(A)
@@ -235,13 +235,13 @@ write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FAL
 
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
-# lookup_table_fubc_fao_crop_names <- Combined_FUBC %>% 
-#   select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>% 
+# lookup_table_fubc_fao_crop_names <- Combined_FUBC %>%
+#   select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>%
 #   unique()
-#write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
-
-# lookup_table_fao_crop_names <- Combined_FUBC %>% 
-#   select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>% 
+# write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
+# View(lookup_table_fao_crop_names)
+# lookup_table_fao_crop_names <- Combined_FUBC %>%
+#   select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>%
 #   unique()
 # write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
 
@@ -346,8 +346,8 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
   Crop_area_receiving_no_fertilizer_ha,
   Crop_Area_receiving_organic_only_fertilizer_pc,
   Crop_area_receiving_no_fertilizer_pc,
-  Share_of_regional_field_crop_area_pc,
-  Share_of_regional_Utilized_Agricultural_Area_pc,
+  #Share_of_regional_field_crop_area_pc, #Agribenchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
   Yield_kg_ha,
   N_k_t,
   P2O5_k_t,
@@ -365,7 +365,7 @@ Source,
 Website) %>% 
   rename(Utilized_agricultural_area_of_region_ha=Utilized_Agricultural_Area_of_region_ha,
          Field_crop_area_of_region_ha=Field_Crop_Area_of_region_ha,
-         Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,
+        # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
          Crop_area_receiving_organic_only_fertilizer_pc=Crop_Area_receiving_organic_only_fertilizer_pc)
   
 write.csv(FUBC_combined_sub_country_wide,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)  
