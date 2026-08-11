@@ -1,5 +1,5 @@
 #Description:
-#This takes raw data file and converts it into a format suitable for inclusion in a open repository. 
+#This takes raw fertilizer use by crop data and converts it into a format suitable for inclusion in an open repository. 
 
 #Libraries
 library(readr)
@@ -252,27 +252,8 @@ Combined_FUBC_wide <- fubc_year_converter (Combined_FUBC, Combined_FUBC$Original
 #Add season column as future fubc data may differentiate results by season within a year
 Combined_FUBC_wide <- Combined_FUBC_wide %>% 
   mutate(Season=NA) %>% 
-  relocate(Season, .before = Original_crop)
-
-#Add FAO_Crop_area_ha data column to show the extent to which survey data represents total areas. 
-Combined_FUBC_wide <- merge(Combined_FUBC_wide, 
-                            FAOSTAT, 
-                            all.x=T,
-                            by.x=c("ISO3_code", "Year", "UN_crop"), 
-                            by.y=c("ISO3_code", "Year", "Item")) %>% 
-  relocate(UN_crop_area_ha, .before=Crop_area_ha)
-
-#Order for reporting
-Combined_FUBC_wide <- Combined_FUBC_wide %>% 
-  arrange(Year, UN_country,UN_crop,Season  ) %>% 
-  mutate(IFA_survey_area_divided_by_UN_area=Crop_area_ha/UN_crop_area_ha) %>%  #Add check to see how different IFA and FAO survey areas are and show combinations with greatest differences
-mutate(Note="")
-#Filter to combinations with most differences in crop areas between IFA and FAO crop area (note that IFA differentiates by within crop types e.g. spring barley so the FAO areas may not fully align)
-# Combined_FUBC_wide1 <- Combined_FUBC_wide %>%
-#   filter(UN_crop_area_ha>10000) %>%
-#   filter(IFA_survey_area_divided_by_UN_area < 0.5 | IFA_survey_area_divided_by_UN_area > 2)
-# View(Combined_FUBC_wide1)
-
+  relocate(Season, .before = Original_crop)%>% 
+  mutate(Note="") #Create column with note to add important information.
 
 Note_agribenchmark <- "Survey data were collected with a goal of representing at least 80% crop area. While average application rates for these crop and country combinations may reflect what happens across the country, this may not be the case for percentage areas fertilized, total fertilizer use or total crop area data."
 
@@ -280,15 +261,39 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>%
   mutate(Note = if_else(Original_year %in% c("2019-2021", "2020-2022", "2021-2023"),Note_agribenchmark,
                         Note))
 
-#Fix CÃ´te dâ€™Ivoire text
-#Combined_FUBC_wide <- Combined_FUBC_wide%>%  mutate(UN_country = recode(UN_country,    "CÃ´te dâ€™Ivoire" = "Côte d’Ivoire" ))
-#Combined_FUBC_wide <- Combined_FUBC_wide %>%  mutate(UN_country = stri_encode(UN_country,  from = "latin1",to = "UTF-8"))
+#Add FAO_Crop_area_ha data column to show the extent to which survey data represents total areas. 
+Combined_FUBC_wide <- merge(Combined_FUBC_wide, 
+                            FAOSTAT, 
+                            all.x=T,
+                            by.x=c("ISO3_code", "Year", "UN_crop"), 
+                            by.y=c("ISO3_code", "Year", "Item"))  
 
-#unique(Combined_FUBC_wide$UN_country[grepl("C", Combined_FUBC_wide$UN_country)])
-#write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
 
-write.csv(Combined_FUBC_wide,  "./data/tidy/Combined_FUBC_wide.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
+#Order for reporting
+Combined_FUBC_wide <- Combined_FUBC_wide %>% 
+  arrange(Year, UN_country,UN_crop,Season  ) %>% 
+  mutate(IFA_survey_area_divided_by_UN_area=Crop_area_ha/UN_crop_area_ha) #%>%  #Add check to see how different IFA and FAO survey areas are and show combinations with greatest differences
 
+#Filter to combinations with most differences in crop areas between IFA and FAO crop area (note that IFA differentiates by within crop types e.g. spring barley so the FAO areas may not fully align)
+# Combined_FUBC_wide1 <- Combined_FUBC_wide %>%
+#   filter(UN_crop_area_ha>10000) %>%
+#   filter(IFA_survey_area_divided_by_UN_area < 0.5 | IFA_survey_area_divided_by_UN_area > 2)
+# View(Combined_FUBC_wide1)
+
+#Select order of columns for reporting
+Combined_FUBC_wide <- Combined_FUBC_wide %>% select(
+  Year, Original_year, Season,ISO3_code, UN_country, Original_country, 
+  UN_crop, Original_crop, Crop_area_ha, Crop_area_fertilized_ha, 
+  Crop_area_receiving_no_fertilizer_ha, Crop_area_receiving_organic_only_fertilizer_ha, 
+  Yield_kg_ha, N_k_t, P2O5_k_t, K2O_k_t, N_P2O5_K2O_k_t, 
+  N_rate_kg_ha, P2O5_rate_kg_ha, K2O_rate_kg_ha, N_P2O5_K2O_rate_kg_ha, 
+  N_pc_fert, P2O5_pc_fert, K2O_pc_fert, N_P2O5_K2O_pc_fert, 
+  Aver_N_rate_kg_ha, Aver_P2O5_rate_kg_ha, Aver_K2O_rate_kg_ha, Aver_N_P2O5_K2O_rate_kg_ha,
+  Source, Website, Note, UN_crop_area_ha,IFA_survey_area_divided_by_UN_area) %>% 
+  mutate(Season=as.character(Season))
+
+write.csv(Combined_FUBC_wide,  "./data/tidy/Latest_combined_country_level_fubc.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
+str(Combined_FUBC_wide)
 
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
@@ -303,9 +308,6 @@ write.csv(Combined_FUBC_wide,  "./data/tidy/Combined_FUBC_wide.csv",  row.names 
 # write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
 
 ##############################################################################################################################
-
-
-
 #Put Sub-country data into wide format
 FUBC_combined_sub_country_wide <-FUBC_IFA_2026 %>% 
   rename(Crop_area_receiving_organic_only_fertilizer_ha=Crop_Area_receiving_organic_only_fertilizer_ha, 
@@ -369,9 +371,47 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
 
 #Add season column as future fubc data may differentiate results by season within a year
 FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% 
-  mutate(Season=NA) %>% 
-  relocate(Season, .before = Original_crop)
-write.csv(FUBC_combined_sub_country_wide,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)  
+  mutate(Season=NA)
+
+
+
+#Select order of columns for reporting
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
+  Year,
+  Original_year,
+  Season,
+  ISO3_code,
+  UN_country,
+  Original_country,
+  Original_sub_country_region,
+  UN_crop,
+  Original_crop,
+  Crop_area_ha,
+  Crop_area_fertilized_ha,
+  Crop_area_receiving_no_fertilizer_ha,
+  Crop_area_receiving_organic_only_fertilizer_ha,
+  Crop_area_receiving_organic_only_fertilizer_pc,
+  Crop_area_receiving_no_fertilizer_pc,
+  Utilized_agricultural_area_of_region_ha,
+  Field_crop_area_of_region_ha,
+  Yield_kg_ha,
+  N_k_t,
+  P2O5_k_t,
+  K2O_k_t,
+  N_P2O5_K2O_k_t,
+  N_rate_kg_ha,
+  P2O5_rate_kg_ha,
+  K2O_rate_kg_ha,
+  N_P2O5_K2O_rate_kg_ha,
+  Aver_N_rate_kg_ha,
+  Aver_P2O5_rate_kg_ha,
+  Aver_K2O_rate_kg_ha,
+  Aver_N_P2O5_K2O_rate_kg_ha,
+  Source,
+  Website)%>% 
+  mutate(Season=as.character(Season))
+
+write.csv(FUBC_combined_sub_country_wide,  "./data/tidy/Latest_combined_sub_country_level_fubc.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
 
 #Summarise what countries and years we will have data for and what countries we have collected sub-country data. 
 #Summarise countries with country level data
@@ -393,6 +433,14 @@ Summary_countries <- rbind(Summary_countries_years_country,
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
 
+#Note if you open the csv file with excel Cote d'Ivoire may turn into CÃ´te dâ€™Ivoire to avoid this: 
+#-Open csv file in Notepad ensuring it is UTF8
+#-Copy all text in notepad
+#-Paste text into excel file
+#-Save excel file as csv or excel file
+#This should avoid issues with UTF8 inconsistencies when saving to csv. 
+
+#Create meta-data files for both csv files
 
 
 
@@ -403,8 +451,7 @@ write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE
 
 
 
-
-
+#End of script. 
 
 
 
