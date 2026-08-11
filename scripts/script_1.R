@@ -440,11 +440,6 @@ write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE
 #-Save excel file as csv or excel file
 #This should avoid issues with UTF8 inconsistencies when saving to csv. 
 
-#Create meta-data files for both csv files
-
-
-
-
 
 
 
