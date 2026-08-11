@@ -10,6 +10,7 @@ library(readxl)
 library(countrycode)
 library(ggpmisc)
 library(tidyverse)
+library(stringi)
 
 #Functions
 source("./scripts/functions/FUBC_to_UNFAO_crop_names.R")
@@ -47,7 +48,7 @@ FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx",
 
 
 #Data from FUBC DRYAD
-FUBC_Ludemann <- read_csv("data/raw/FUBC_1_to_9_data.csv")
+FUBC_Ludemann <- read.csv("data/raw/FUBC_1_to_9_data.csv",header = TRUE, fileEncoding = "UTF-8")
 
 #New Survey data from IFA
 FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V2.csv", 
@@ -271,7 +272,7 @@ mutate(Note="")
 #   filter(UN_crop_area_ha>10000) %>%
 #   filter(IFA_survey_area_divided_by_UN_area < 0.5 | IFA_survey_area_divided_by_UN_area > 2)
 # View(Combined_FUBC_wide1)
-View(Combined_FUBC_wide)
+
 
 Note_agribenchmark <- "Survey data were collected with a goal of representing at least 80% crop area. While average application rates for these crop and country combinations may reflect what happens across the country, this may not be the case for percentage areas fertilized, total fertilizer use or total crop area data."
 
@@ -279,7 +280,16 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>%
   mutate(Note = if_else(Original_year %in% c("2019-2021", "2020-2022", "2021-2023"),Note_agribenchmark,
                         Note))
 
-write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
+#Fix CÃ´te dâ€™Ivoire text
+#Combined_FUBC_wide <- Combined_FUBC_wide%>%  mutate(UN_country = recode(UN_country,    "CÃ´te dâ€™Ivoire" = "Côte d’Ivoire" ))
+#Combined_FUBC_wide <- Combined_FUBC_wide %>%  mutate(UN_country = stri_encode(UN_country,  from = "latin1",to = "UTF-8"))
+
+#unique(Combined_FUBC_wide$UN_country[grepl("C", Combined_FUBC_wide$UN_country)])
+#write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FALSE)
+
+write.csv(Combined_FUBC_wide,  "./data/tidy/Combined_FUBC_wide.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
+
+
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
 # lookup_table_fubc_fao_crop_names <- Combined_FUBC %>%
@@ -293,6 +303,160 @@ write.csv(Combined_FUBC_wide,"./data/tidy/Combined_FUBC_wide.csv",row.names= FAL
 # write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
 
 ##############################################################################################################################
+
+
+
+#Put Sub-country data into wide format
+FUBC_combined_sub_country_wide <-FUBC_IFA_2026 %>% 
+  rename(Crop_area_receiving_organic_only_fertilizer_ha=Crop_Area_receiving_organic_only_fertilizer_ha, 
+         Crop_area_receiving_no_fertilizer_pc=Crop_Area_receiving_no_fertilizer_pc,
+         Crop_area_receiving_no_fertilizer_ha=Crop_Area_receiving_no_fertilizer_ha) %>% 
+  mutate(ISO3_code=countrycode::countrycode(Original_country,origin="country.name", destination="iso3c"), 
+         UN_country=countrycode::countrycode(ISO3_code, origin="iso3c", destination="country.name")) 
+
+#Create column with UN crop names
+FUBC_combined_sub_country_wide <- FUBC_to_UNFAO_crop_names(FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_crop) 
+
+#Create column with numeric Year based on character information
+FUBC_combined_sub_country_wide <- fubc_year_converter (FUBC_combined_sub_country_wide, FUBC_combined_sub_country_wide$Original_year)
+
+#Add calculated columns
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% mutate(
+  N_P2O5_K2O_rate_kg_ha=N_rate_kg_ha+P2O5_rate_kg_ha+K2O_rate_kg_ha,      
+  Aver_N_rate_kg_ha=(N_k_t*1000000)/Crop_area_ha,
+  Aver_P2O5_rate_kg_ha=(P2O5_k_t*1000000)/Crop_area_ha,
+  Aver_K2O_rate_kg_ha=(K2O_k_t*1000000)/Crop_area_ha,
+  Aver_N_P2O5_K2O_rate_kg_ha=(N_P2O5_K2O_k_t*1000000)/Crop_area_ha,
+  Source=IFA_source_2026, 
+  Website=IFA_website_2026) 
+
+#Select columns of interest in same order as Combined_FUBC_wide
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
+  UN_country, ISO3_code,
+  Original_country,
+  Original_sub_country_region,
+  Original_year, Year,
+  Original_crop, UN_crop,
+  Utilized_Agricultural_Area_of_region_ha,
+  Field_Crop_Area_of_region_ha,
+  Crop_area_ha,
+  Crop_area_fertilized_ha,
+  Crop_area_receiving_organic_only_fertilizer_ha,
+  Crop_area_receiving_no_fertilizer_ha,
+  Crop_Area_receiving_organic_only_fertilizer_pc,
+  Crop_area_receiving_no_fertilizer_pc,
+  #Share_of_regional_field_crop_area_pc, #Agribenchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+  Yield_kg_ha,
+  N_k_t,
+  P2O5_k_t,
+  K2O_k_t,
+  N_P2O5_K2O_k_t,
+  N_rate_kg_ha,
+  P2O5_rate_kg_ha,
+  K2O_rate_kg_ha, 
+  N_P2O5_K2O_rate_kg_ha,      
+  Aver_N_rate_kg_ha,
+  Aver_P2O5_rate_kg_ha,
+  Aver_K2O_rate_kg_ha,
+  Aver_N_P2O5_K2O_rate_kg_ha,
+  Source, 
+  Website) %>% 
+  rename(Utilized_agricultural_area_of_region_ha=Utilized_Agricultural_Area_of_region_ha,
+         Field_crop_area_of_region_ha=Field_Crop_Area_of_region_ha,
+         # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+         Crop_area_receiving_organic_only_fertilizer_pc=Crop_Area_receiving_organic_only_fertilizer_pc)
+
+#Add season column as future fubc data may differentiate results by season within a year
+FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% 
+  mutate(Season=NA) %>% 
+  relocate(Season, .before = Original_crop)
+write.csv(FUBC_combined_sub_country_wide,"./data/tidy/FUBC_combined_sub_country_wide.csv",row.names= FALSE)  
+
+#Summarise what countries and years we will have data for and what countries we have collected sub-country data. 
+#Summarise countries with country level data
+Summary_countries_years_country<- Combined_FUBC_wide %>% 
+  select(UN_country, ISO3_code,Original_year ) %>% 
+  unique()%>% 
+  filter(!Original_year%in%c("2021-2023", "2019-2021", "2020-2022")) %>% #Remove countries/years which have sub-region data as they will be accounted for in the other summary
+  mutate(Sub_region_data_available="No")
+
+#Summarise countries with sub-country data
+Summary_countries_years_sub_country <- FUBC_combined_sub_country_wide %>% 
+  select(UN_country,ISO3_code,Original_year ) %>% 
+  unique( ) %>% 
+  mutate(Sub_region_data_available="Yes")
+
+#Rbind together
+Summary_countries <- rbind(Summary_countries_years_country, 
+                           Summary_countries_years_sub_country) %>% 
+  rename(Year_or_range_in_years_fubc_data_represent=Original_year)
+write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#Extra code below here is to do visualisations and convert data into long format. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #Put Country level data into agreed format
 Combined_FUBC_long <-  Combined_FUBC_wide %>% 
   tidyr::pivot_longer(cols=c(-Year,-Season, -Original_country,-UN_country, -ISO3_code,  -UN_crop, -Original_crop, -Original_year, -Source, -Website, -Original_sub_country_region, -Note, ),
