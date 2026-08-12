@@ -292,8 +292,15 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>% select(
   Source, Website, Note, UN_crop_area_ha,IFA_survey_area_divided_by_UN_area) %>% 
   mutate(Season=as.character(Season))
 
+write.csv(Combined_FUBC_wide,  "./data/tidy/Latest_combined_country_level_fubc_with_UN_crop_areas.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
+
+#Remove UN crop area info
+Combined_FUBC_wide <- Combined_FUBC_wide %>% 
+  select(-UN_crop_area_ha,
+         -IFA_survey_area_divided_by_UN_area)
+
 write.csv(Combined_FUBC_wide,  "./data/tidy/Latest_combined_country_level_fubc.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
-str(Combined_FUBC_wide)
+
 
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
@@ -373,8 +380,6 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
 FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% 
   mutate(Season=NA)
 
-
-
 #Select order of columns for reporting
 FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
   Year,
@@ -433,7 +438,8 @@ Summary_countries <- rbind(Summary_countries_years_country,
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
 
-#Note if you open the csv file with excel Cote d'Ivoire may turn into CÃ´te dâ€™Ivoire to avoid this: 
+#Note if you open the csv file with excel some countries (e.g. Cote d'Ivoire) and 
+#sub-country regions (e.g. in France) may be represented with weird icons to overcome this:
 #-Open csv file in Notepad ensuring it is UTF8
 #-Copy all text in notepad
 #-Paste text into excel file
@@ -442,6 +448,90 @@ write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE
 
 
 
+#Visualise data  
+box_plot_N_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                                         aes(x=UN_country, y=N_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+box_plot_N_kg_ha_by_crop_sub_country_2026_only
+
+#Save plot
+ggsave("./results/box_plot_N_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_N_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
+
+
+
+box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                                            aes(x=UN_country, y=P2O5_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only 
+
+#Save plot
+ggsave("./results/box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
+
+
+box_plot_K2O_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
+                                                           aes(x=UN_country, y=K2O_rate_kg_ha)) +
+  geom_boxplot()+
+  facet_wrap(~UN_crop) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+box_plot_K2O_kg_ha_by_crop_sub_country_2026_only
+
+#Save plot
+ggsave("./results/box_plot_K2O_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_K2O_kg_ha_by_crop_sub_country_2026_only,
+       width = 20, height = 30, units = "cm")
+
+
+#Results across all years
+#Make plots manageable by adding UN region to dataframe
+Combined_FUBC_wide <- Combined_FUBC_wide %>% 
+  mutate(UN_region=countrycode::countrycode(ISO3_code,origin="iso3c", destination="un.region.name")) %>% 
+  mutate(UN_region = if_else(ISO3_code == "TWN", "Asia", UN_region),
+         UN_region = if_else(ISO3_code == "YDYE", "Asia", UN_region))
+
+
+N_kg_ha_by_crop_country_all_years <- ggplot(Combined_FUBC_wide %>% filter(UN_crop%in%c("Wheat")), 
+                                            aes(x=Year, y=N_rate_kg_ha)) +
+  geom_point()+
+  facet_wrap(~UN_region) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+N_kg_ha_by_crop_country_all_years
+
+#Save plot
+ggsave("./results/N_kg_ha_by_crop_country_all_years.jpg",N_kg_ha_by_crop_country_all_years,
+       width = 20, height = 30, units = "cm")
+
+
+
+N_kg_ha_by_crop_country_all_years <- ggplot(
+  Combined_FUBC_wide %>% filter(UN_crop %in% c("Wheat", "Rice", "Maize (corn)", "Barley")),
+  aes(x = Year, y = N_rate_kg_ha)
+) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  stat_poly_eq(
+    aes(label = paste(..eq.label.., ..rr.label.., sep = "~~~")),
+    formula = y ~ x,
+    parse = TRUE,
+    size = 3,
+    color = "black"
+  ) +
+  facet_wrap(~ UN_region+UN_crop, ncol=4) +
+  theme_bw() +
+  theme(
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    legend.position = "bottom"
+  )
+
+N_kg_ha_by_crop_country_all_years
 
 
 
@@ -455,7 +545,140 @@ write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE
 
 
 
-#Extra code below here is to do visualisations and convert data into long format. 
+#Extra code below here is to convert data into long format. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -709,90 +932,6 @@ FUBC_combined_sub_country_long <-   FUBC_combined_sub_country_wide %>%
 
 write.csv(FUBC_combined_sub_country_long,"./data/tidy/FUBC_combined_sub_country_long .csv",row.names= FALSE)  
 
-#Visualise data  
-box_plot_N_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
-                                           aes(x=UN_country, y=N_rate_kg_ha)) +
-  geom_boxplot()+
-  facet_wrap(~UN_crop) +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-box_plot_N_kg_ha_by_crop_sub_country_2026_only
-
-#Save plot
-ggsave("./results/box_plot_N_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_N_kg_ha_by_crop_sub_country_2026_only,
-       width = 20, height = 30, units = "cm")
-
-
-
-box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
-                                           aes(x=UN_country, y=P2O5_rate_kg_ha)) +
-  geom_boxplot()+
-  facet_wrap(~UN_crop) +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only 
-
-#Save plot
-ggsave("./results/box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_P2O5_kg_ha_by_crop_sub_country_2026_only,
-       width = 20, height = 30, units = "cm")
-
-
-box_plot_K2O_kg_ha_by_crop_sub_country_2026_only <- ggplot(FUBC_combined_sub_country_wide, 
-                                              aes(x=UN_country, y=K2O_rate_kg_ha)) +
-  geom_boxplot()+
-  facet_wrap(~UN_crop) +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-box_plot_K2O_kg_ha_by_crop_sub_country_2026_only
-
-#Save plot
-ggsave("./results/box_plot_K2O_kg_ha_by_crop_sub_country_2026_only.jpg",box_plot_K2O_kg_ha_by_crop_sub_country_2026_only,
-       width = 20, height = 30, units = "cm")
-
-
-#Results across all years
-#Make plots manageable by adding UN region to dataframe
-Combined_FUBC_wide <- Combined_FUBC_wide %>% 
-  mutate(UN_region=countrycode::countrycode(ISO3_code,origin="iso3c", destination="un.region.name")) %>% 
-  mutate(UN_region = if_else(ISO3_code == "TWN", "Asia", UN_region),
-         UN_region = if_else(ISO3_code == "YDYE", "Asia", UN_region))
-
-
-N_kg_ha_by_crop_country_all_years <- ggplot(Combined_FUBC_wide %>% filter(UN_crop%in%c("Wheat")), 
-                                                           aes(x=Year, y=N_rate_kg_ha)) +
-  geom_point()+
-  facet_wrap(~UN_region) +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-N_kg_ha_by_crop_country_all_years
-
-#Save plot
-ggsave("./results/N_kg_ha_by_crop_country_all_years.jpg",N_kg_ha_by_crop_country_all_years,
-       width = 20, height = 30, units = "cm")
-
-
-
-N_kg_ha_by_crop_country_all_years <- ggplot(
-  Combined_FUBC_wide %>% filter(UN_crop %in% c("Wheat", "Rice", "Maize (corn)", "Barley")),
-  aes(x = Year, y = N_rate_kg_ha)
-) +
-  geom_point() +
-  geom_smooth(method = "lm", se = FALSE, color = "blue") +
-  stat_poly_eq(
-    aes(label = paste(..eq.label.., ..rr.label.., sep = "~~~")),
-    formula = y ~ x,
-    parse = TRUE,
-    size = 3,
-    color = "black"
-  ) +
-  facet_wrap(~ UN_region+UN_crop, ncol=4) +
-  theme_bw() +
-  theme(
-    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
-    legend.position = "bottom"
-  )
-
-N_kg_ha_by_crop_country_all_years
 
 
 #Summarise what countries and years we will have data for and what countries we have collected sub-country data. 
