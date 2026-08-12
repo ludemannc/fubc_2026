@@ -255,7 +255,7 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>%
   relocate(Season, .before = Original_crop)%>% 
   mutate(Note="") #Create column with note to add important information.
 
-Note_agribenchmark <- "Survey data were collected with a goal of representing at least 80% crop area. While average application rates for these crop and country combinations may reflect what happens across the country, this may not be the case for percentage areas fertilized, total fertilizer use or total crop area data."
+Note_agribenchmark <- "Survey data were collected for crops species to represent at least 70% of total field crop area for each country and at least 70% of national total mineral nitrogen fertilizer use with some allowance for crops that use a particularly high share of phorphorus/and/or potassium, but low use of nitrogen, such as soybeans. Therefore while results from the sub-country level survey when aggregated to a country level may reflect national average application rates (kg per hectare) of mineral fertilizer, this may not be the case for percentage areas fertilized, total fertilizer use or total crop area data."
 
 Combined_FUBC_wide <- Combined_FUBC_wide %>%
   mutate(Note = if_else(Original_year %in% c("2019-2021", "2020-2022", "2021-2023"),Note_agribenchmark,
@@ -354,8 +354,8 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
   Crop_area_receiving_no_fertilizer_ha,
   Crop_Area_receiving_organic_only_fertilizer_pc,
   Crop_area_receiving_no_fertilizer_pc,
-  #Share_of_regional_field_crop_area_pc, #Agribenchmark removed this column from V1 to V2 of raw data file
-  #Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_field_crop_area_pc, #agri benchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_Utilized_Agricultural_Area_pc,#agri benchmark removed this column from V1 to V2 of raw data file
   Yield_kg_ha,
   N_k_t,
   P2O5_k_t,
@@ -373,7 +373,7 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
   Website) %>% 
   rename(Utilized_agricultural_area_of_region_ha=Utilized_Agricultural_Area_of_region_ha,
          Field_crop_area_of_region_ha=Field_Crop_Area_of_region_ha,
-         # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+         # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#agri benchmark removed this column from V1 to V2 of raw data file
          Crop_area_receiving_organic_only_fertilizer_pc=Crop_Area_receiving_organic_only_fertilizer_pc)
 
 #Add season column as future fubc data may differentiate results by season within a year
@@ -824,8 +824,8 @@ FUBC_combined_sub_country_wide <- FUBC_combined_sub_country_wide %>% select(
   Crop_area_receiving_no_fertilizer_ha,
   Crop_Area_receiving_organic_only_fertilizer_pc,
   Crop_area_receiving_no_fertilizer_pc,
-  #Share_of_regional_field_crop_area_pc, #Agribenchmark removed this column from V1 to V2 of raw data file
-  #Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_field_crop_area_pc, #agri benchmark removed this column from V1 to V2 of raw data file
+  #Share_of_regional_Utilized_Agricultural_Area_pc,#agri benchmark removed this column from V1 to V2 of raw data file
   Yield_kg_ha,
   N_k_t,
   P2O5_k_t,
@@ -843,7 +843,7 @@ Source,
 Website) %>% 
   rename(Utilized_agricultural_area_of_region_ha=Utilized_Agricultural_Area_of_region_ha,
          Field_crop_area_of_region_ha=Field_Crop_Area_of_region_ha,
-        # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#Agribenchmark removed this column from V1 to V2 of raw data file
+        # Share_of_regional_utilized_agricultural_area_pc=Share_of_regional_Utilized_Agricultural_Area_pc,#agri benchmark removed this column from V1 to V2 of raw data file
          Crop_area_receiving_organic_only_fertilizer_pc=Crop_Area_receiving_organic_only_fertilizer_pc)
 
 #Add season column as future fubc data may differentiate results by season within a year
