@@ -51,7 +51,7 @@ FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx",
 FUBC_Ludemann <- read.csv("data/raw/FUBC_1_to_9_data.csv",header = TRUE, fileEncoding = "UTF-8")
 
 #New Survey data from IFA
-FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V2.csv", 
+FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V3.csv", 
                col_types = cols(Yield_t_ha = col_number()))
 
 #Standardise column names and units etc so they adhere to FUBC DRYAD style
