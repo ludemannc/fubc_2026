@@ -1,5 +1,7 @@
 #Description:
 #This takes raw fertilizer use by crop data and converts it into a format suitable for inclusion in an open repository. 
+#To commit large files you need to install Git Large File Storage which is explained at: https://youtu.be/fctmfKcc_Fs
+#Script developed by Cameron Ludemann Wageningen University & Research (cameron.ludemann@wur.nl)
 
 #Libraries
 library(readr)
@@ -29,11 +31,12 @@ FAOSTAT<-select(FAOSTAT,
                 -`Element Code`,
                 -`Item Code`) %>% 
   filter(Unit=="ha") %>% 
+  filter(!(Area%in%c("China, mainland", "Ethiopia PDR", "USSR", "Sudan (former)"))) |>  #Remove these to prevent double ups in results from same ISO3_code later on
   pivot_longer(cols=-c(Area, Item, Element, Unit)) %>% 
   mutate(name = as.numeric(sub("^Y", "", name))) %>% 
   mutate(ISO3_code=countrycode::countrycode(Area,origin="country.name", destination="iso3c")) %>% 
   rename(Year=name, UN_crop_area_ha=value) %>% 
-  select(-Element, -Unit, -Area) %>% 
+  select(-Element, -Unit) %>% #,-Area
   filter(!is.na(ISO3_code))
 
 #Data from 1970s and 1980s digitised by Fernando Coello (previously not digitised in FUBC DRYAD)
@@ -50,12 +53,10 @@ FUBC_IFDC <- read_excel("data/raw/Fertilizer_UseByCrop_IFDC.xlsx",
 #Data from FUBC DRYAD
 FUBC_Ludemann <- read.csv("data/raw/FUBC_1_to_9_data.csv",header = TRUE, fileEncoding = "UTF-8")
 
-#New Survey data from IFA
-FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V4.csv",
-               col_types = cols(Yield_t_ha = col_number()))
 
-# FUBC_IFA_2026 <- read_csv("data/raw/Nov 2026/Mineral_Fertilizer_Use_By_Crop_Dataset_V5.csv", 
-#                           col_types = cols(Yield_t_ha = col_number()))
+#New Survey data from IFA
+FUBC_IFA_2026 <- read_csv("data/raw/Mineral_Fertilizer_Use_By_Crop_Dataset_V6.csv",
+               col_types = cols(Yield_t_ha = col_number()))
 
 #Standardise column names and units etc so they adhere to FUBC DRYAD style
 FUBC_IFDC<- FUBC_IFDC %>% 
@@ -167,9 +168,8 @@ FUBC_Ludemann <- FUBC_Ludemann %>%
 
 FUBC_Ludemann <-merge(FUBC_Ludemann,
                       FUBC_Ludemann_refs, 
-                      by.x=c("FUBC_report_number"), 
-                      by.y=c("FUBC_report_number"))
-
+                      by.x=c("FUBC_report_number"),
+                      by.y=c("FUBC_report_number")) 
 #Remove unnecessary columns
 FUBC_Ludemann <-select(FUBC_Ludemann, 
                        -Year_FUBC_publication,
@@ -203,19 +203,19 @@ Combined_FUBC <- data.frame(Original_country="",
                            Aver_N_P2O5_K2O_rate_kg_ha=NA_real_,
                             Source="",
                             Website="")
-
 #Set columns in each dataframe to same format so they can be added together. 
 FUBC_IFDC$Original_year <- as.character(FUBC_IFDC$Original_year)
 
-
 #Combine all dataframes into one
 Combined_FUBC <- bind_rows(Combined_FUBC, 
-                        FUBC_IFDC) 
+                        FUBC_IFDC)
 
 Combined_FUBC <- Combined_FUBC[-1, ] #Remove first row
 
+
 Combined_FUBC <- bind_rows(Combined_FUBC, 
-                           FUBC_Ludemann) 
+                           FUBC_Ludemann)
+
 
 Combined_FUBC <- bind_rows(Combined_FUBC, 
                            FUBC_IFA_2026_country_level) 
@@ -237,7 +237,8 @@ Combined_FUBC <- Combined_FUBC %>%
 # A <- select(Combined_FUBC,
 #             Original_country,
 #             UN_country,
-#             ISO3_code) %>% unique()
+#             ISO3_code) %>% unique() |>
+#   arrange(ISO3_code)
 # 
 # View(A)
 #################################################################
@@ -269,8 +270,7 @@ Combined_FUBC_wide <- merge(Combined_FUBC_wide,
                             FAOSTAT, 
                             all.x=T,
                             by.x=c("ISO3_code", "Year", "UN_crop"), 
-                            by.y=c("ISO3_code", "Year", "Item"))  
-
+                            by.y=c("ISO3_code", "Year", "Item")) 
 
 #Order for reporting
 Combined_FUBC_wide <- Combined_FUBC_wide %>% 
@@ -304,18 +304,20 @@ Combined_FUBC_wide <- Combined_FUBC_wide %>%
 
 write.csv(Combined_FUBC_wide,  "./data/tidy/Latest_combined_country_level_fubc.csv",  row.names = FALSE,  fileEncoding = "UTF-8")
 
-
 ##############################################################################################################################
 #Create df to highlight Original_crop combinations that are not converted to UN_crop using IFA_survey_to_UNFAO_crop_names
 # lookup_table_fubc_fao_crop_names <- Combined_FUBC %>%
 #   select(Original_crop,UN_crop) %>% filter(is.na(UN_crop)) %>%
 #   unique()
+# View(lookup_table_fubc_fao_crop_names)
 # write.csv(lookup_table_fubc_fao_crop_names,"./data/tidy/lookup_table_fubc_fao_crop_names.csv",row.names= FALSE)
 # View(lookup_table_fao_crop_names)
-# lookup_table_fao_crop_names <- Combined_FUBC %>%
-#   select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>%
-#   unique()
-# write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
+
+lookup_table_fao_crop_names <- Combined_FUBC %>%
+  select(Original_crop,UN_crop) %>% filter(!is.na(UN_crop)) %>%
+  unique()
+View(lookup_table_fao_crop_names)
+write.csv(lookup_table_fao_crop_names,"./data/tidy/lookup_table_fao_crop_names.csv",row.names= FALSE)
 
 ##############################################################################################################################
 #Put Sub-country data into wide format
@@ -439,10 +441,11 @@ Summary_countries_years_sub_country <- FUBC_combined_sub_country_wide %>%
 Summary_countries <- rbind(Summary_countries_years_country, 
                            Summary_countries_years_sub_country) %>% 
   rename(Year_or_range_in_years_fubc_data_represent=Original_year)
+View(Summary_countries)
 write.csv(Summary_countries,"./data/tidy/Summary_countries.csv",row.names= FALSE) 
 
 #Note if you open the csv file with excel some countries (e.g. Cote d'Ivoire) and 
-#sub-country regions (e.g. in France) may be represented with weird icons to overcome this:
+#sub-country regions (e.g. in France) may be represented with weird icons. To overcome this:
 #-Open csv file in Notepad ensuring it is UTF8
 #-Copy all text in notepad
 #-Paste text into excel file
